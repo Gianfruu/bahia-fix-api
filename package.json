@@ -6,7 +6,12 @@
   "scripts": {
     "dev": "nodemon src/server.js",
     "start": "node src/server.js",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "db:migrate": "sequelize-cli db:migrate",
+    "db:migrate:undo": "sequelize-cli db:migrate:undo",
+    "db:migrate:status": "sequelize-cli db:migrate:status",
+    "db:seed": "sequelize-cli db:seed:all",
+    "db:seed:undo": "sequelize-cli db:seed:undo:all"
   },
   "dependencies": {
     "cors": "latest",
@@ -18,6 +23,7 @@
   "devDependencies": {
     "eslint": "latest",
     "globals": "latest",
-    "nodemon": "latest"
+    "nodemon": "latest",
+    "sequelize-cli": "^6.6.5"
   }
 }
