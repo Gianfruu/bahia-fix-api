@@ -11,12 +11,15 @@
     "db:migrate:undo": "sequelize-cli db:migrate:undo",
     "db:migrate:status": "sequelize-cli db:migrate:status",
     "db:seed": "sequelize-cli db:seed:all",
-    "db:seed:undo": "sequelize-cli db:seed:undo:all"
+    "db:seed:undo": "sequelize-cli db:seed:undo:all",
+    "db:user:create": "node scripts/crear-usuario-inicial.js"
   },
   "dependencies": {
+    "bcryptjs": "^3.0.2",
     "cors": "latest",
     "dotenv": "latest",
     "express": "latest",
+    "jsonwebtoken": "^9.0.2",
     "mysql2": "^3.26.0",
     "sequelize": "^6.37.8"
   },

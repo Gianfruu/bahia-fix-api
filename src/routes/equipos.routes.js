@@ -1,8 +1,11 @@
 import { Router } from "express";
+import { protegerModulo } from "../middlewares/roles.middleware.js";
 import { Op } from "sequelize";
 import { Cliente, Equipo, Turno, Reparacion } from "../models/index.js";
 
 const router = Router();
+
+router.use(...protegerModulo("equipos"));
 
 const CAMPOS_TEXTO = [
   "tipo",
@@ -30,7 +33,10 @@ function parsePagination(query) {
   const requestedLimit = Number.parseInt(query.limit, 10);
 
   return {
-    page: Number.isInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1,
+    page:
+      Number.isInteger(requestedPage) && requestedPage > 0
+        ? requestedPage
+        : 1,
     limit:
       Number.isInteger(requestedLimit) && requestedLimit > 0
         ? Math.min(requestedLimit, 100)
@@ -88,7 +94,8 @@ function responderError(res, error, operacion) {
     return res.status(409).json({
       success: false,
       data: null,
-      message: "No se puede completar la operación porque el equipo tiene registros asociados."
+      message:
+        "No se puede completar la operación porque el equipo tiene registros asociados."
     });
   }
 
@@ -106,8 +113,13 @@ router.get("/", async (req, res) => {
     const search = String(req.query.q ?? req.query.search ?? "").trim();
 
     const requestedSort = String(req.query.sortBy || "id");
-    const sortBy = CAMPOS_ORDEN.includes(requestedSort) ? requestedSort : "id";
-    const order = String(req.query.order).toLowerCase() === "desc" ? "DESC" : "ASC";
+
+    const sortBy = CAMPOS_ORDEN.includes(requestedSort)
+      ? requestedSort
+      : "id";
+
+    const order =
+      String(req.query.order).toLowerCase() === "desc" ? "DESC" : "ASC";
 
     const where = search
       ? {
@@ -118,7 +130,11 @@ router.get("/", async (req, res) => {
             { numeroSerie: { [Op.like]: `%${search}%` } },
             { estado: { [Op.like]: `%${search}%` } },
             { garantia: { [Op.like]: `%${search}%` } },
-            { clienteId: Number.isInteger(Number(search)) ? Number(search) : null }
+            {
+              clienteId: Number.isInteger(Number(search))
+                ? Number(search)
+                : null
+            }
           ]
         }
       : {};
@@ -309,8 +325,12 @@ router.delete("/:id", async (req, res) => {
     }
 
     const [turnosAsociados, reparacionesAsociadas] = await Promise.all([
-      Turno.count({ where: { equipoId: equipo.id } }),
-      Reparacion.count({ where: { equipoId: equipo.id } })
+      Turno.count({
+        where: { equipoId: equipo.id }
+      }),
+      Reparacion.count({
+        where: { equipoId: equipo.id }
+      })
     ]);
 
     if (turnosAsociados > 0 || reparacionesAsociadas > 0) {

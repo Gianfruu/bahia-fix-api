@@ -1,8 +1,11 @@
 import { Router } from "express";
+import { protegerModulo } from "../middlewares/roles.middleware.js";
 import { Op } from "sequelize";
 import { Cliente, Equipo } from "../models/index.js";
 
 const router = Router();
+
+router.use(...protegerModulo("clientes"));
 
 const CAMPOS_CLIENTE = [
   "nombre",
@@ -67,13 +70,20 @@ function obtenerOrden(query) {
   const sortBy = CAMPOS_ORDEN.includes(query.sortBy)
     ? query.sortBy
     : "id";
-  const order = String(query.order).toLowerCase() === "desc" ? "DESC" : "ASC";
+
+  const order =
+    String(query.order).toLowerCase() === "desc" ? "DESC" : "ASC";
 
   return [sortBy, order];
 }
 
-function responderError(res, error, mensaje = "No se pudo completar la operación.") {
-  // El detalle técnico queda en el servidor; no se expone información interna de MySQL.
+function responderError(
+  res,
+  error,
+  mensaje = "No se pudo completar la operación."
+) {
+  // El detalle técnico queda en el servidor;
+  // no se expone información interna de MySQL.
   console.error("Error en módulo de clientes:", error);
 
   return res.status(500).json({
@@ -93,7 +103,9 @@ router.get("/", async (req, res) => {
     const where = termino
       ? {
           [Op.or]: CAMPOS_BUSQUEDA.map((campo) => ({
-            [campo]: { [Op.like]: `%${termino}%` }
+            [campo]: {
+              [Op.like]: `%${termino}%`
+            }
           }))
         }
       : {};
@@ -160,7 +172,11 @@ router.get("/:id", async (req, res) => {
       message: "Cliente obtenido correctamente."
     });
   } catch (error) {
-    return responderError(res, error, "No se pudo obtener el cliente.");
+    return responderError(
+      res,
+      error,
+      "No se pudo obtener el cliente."
+    );
   }
 });
 
@@ -196,7 +212,10 @@ router.post("/", async (req, res) => {
     }
 
     const datos = Object.fromEntries(
-      CAMPOS_CLIENTE.map((campo) => [campo, body[campo].trim()])
+      CAMPOS_CLIENTE.map((campo) => [
+        campo,
+        body[campo].trim()
+      ])
     );
 
     const cliente = await Cliente.create(datos);
@@ -207,7 +226,11 @@ router.post("/", async (req, res) => {
       message: "Cliente registrado correctamente."
     });
   } catch (error) {
-    return responderError(res, error, "No se pudo registrar el cliente.");
+    return responderError(
+      res,
+      error,
+      "No se pudo registrar el cliente."
+    );
   }
 });
 
@@ -253,7 +276,10 @@ router.put("/:id", async (req, res) => {
     }
 
     const datos = Object.fromEntries(
-      CAMPOS_CLIENTE.map((campo) => [campo, body[campo].trim()])
+      CAMPOS_CLIENTE.map((campo) => [
+        campo,
+        body[campo].trim()
+      ])
     );
 
     await cliente.update(datos);
@@ -264,7 +290,11 @@ router.put("/:id", async (req, res) => {
       message: "Cliente actualizado correctamente."
     });
   } catch (error) {
-    return responderError(res, error, "No se pudo actualizar el cliente.");
+    return responderError(
+      res,
+      error,
+      "No se pudo actualizar el cliente."
+    );
   }
 });
 
@@ -282,7 +312,9 @@ router.delete("/:id", async (req, res) => {
     }
 
     const equiposAsociados = await Equipo.count({
-      where: { clienteId: cliente.id }
+      where: {
+        clienteId: cliente.id
+      }
     });
 
     if (equiposAsociados > 0) {
@@ -294,6 +326,7 @@ router.delete("/:id", async (req, res) => {
     }
 
     const eliminado = cliente.toJSON();
+
     await cliente.destroy();
 
     return res.status(200).json({
@@ -302,7 +335,8 @@ router.delete("/:id", async (req, res) => {
       message: "Cliente eliminado correctamente."
     });
   } catch (error) {
-    // También cubre restricciones FK adicionales (por ejemplo, turnos o reparaciones).
+    // También cubre restricciones FK adicionales
+    // (por ejemplo, turnos o reparaciones).
     if (error.name === "SequelizeForeignKeyConstraintError") {
       return res.status(409).json({
         success: false,
@@ -312,7 +346,11 @@ router.delete("/:id", async (req, res) => {
       });
     }
 
-    return responderError(res, error, "No se pudo eliminar el cliente.");
+    return responderError(
+      res,
+      error,
+      "No se pudo eliminar el cliente."
+    );
   }
 });
 
