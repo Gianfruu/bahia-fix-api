@@ -1,3 +1,4 @@
+
 import "dotenv/config";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -14,6 +15,11 @@ if (process.env.DB_SSL === "true") {
     ca: readFileSync(resolve(process.cwd(), process.env.DB_SSL_CA), "utf8"),
     rejectUnauthorized: true
   };
+} else if (
+  process.env.DB_HOST === "127.0.0.1" ||
+  process.env.DB_HOST === "localhost"
+) {
+  dialectOptions.allowPublicKeyRetrieval = true;
 }
 
 const sequelize = new Sequelize(

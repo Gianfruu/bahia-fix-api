@@ -1,4 +1,5 @@
 import sequelize from "../config/database.js";
+import { Op } from "sequelize";
 
 import Rol from "./rol.model.js";
 import Cliente from "./cliente.model.js";
@@ -7,6 +8,8 @@ import Equipo from "./equipo.model.js";
 import Turno from "./turno.model.js";
 import Reparacion from "./reparacion.model.js";
 import ReparacionRepuesto from "./reparacion-repuesto.model.js";
+
+import { authorizationContext } from "../middlewares/authorization-context.js";
 
 // Roles y usuarios
 Rol.hasMany(Usuario, {
@@ -110,6 +113,43 @@ ReparacionRepuesto.belongsTo(Reparacion, {
   foreignKey: "reparacionId",
   constraints: false
 });
+
+// Alcance obligatorio para consultas iniciadas durante una solicitud de Cliente.
+// El identificador proviene del JWT validado, nunca de query params o del body.
+function aplicarAlcanceCliente(modelo, options = {}) {
+  const contexto = authorizationContext.getStore();
+
+  if (!contexto || contexto.rol !== "cliente") {
+    return;
+  }
+
+  const campo = modelo === Cliente ? "id" : "clienteId";
+
+  // Conservamos los filtros originales de la consulta.
+  const whereSolicitado = options.where || {};
+
+  // Combinamos el filtro solicitado con el alcance del usuario autenticado.
+  // Ambas condiciones deben cumplirse para devolver un registro.
+  options.where = {
+    [Op.and]: [
+      whereSolicitado,
+      {
+        [campo]: contexto.clienteId
+      }
+    ]
+  };
+}
+
+// Aplica el aislamiento de datos a los modelos correspondientes.
+for (const modelo of [Cliente, Equipo, Turno, Reparacion]) {
+  modelo.addHook("beforeFind", (options) => {
+    aplicarAlcanceCliente(modelo, options);
+  });
+
+  modelo.addHook("beforeCount", (options) => {
+    aplicarAlcanceCliente(modelo, options);
+  });
+}
 
 export {
   sequelize,
